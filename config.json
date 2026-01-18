@@ -1,0 +1,74 @@
+{
+  "DESIGN_NAME": "seabird_core_top",
+  "VERILOG_FILES": [
+    "dir::rtl/seabird_core_top.v",
+    "dir::rtl/seabird_alu.v",
+    "dir::rtl/seabird_regfile.v",
+    "dir::rtl/seabird_decoder.v",
+    "dir::rtl/seabird_control.v"
+  ],
+  "CLOCK_PORT": "clk",
+  "CLOCK_PERIOD": 10.0,
+  
+  "FP_SIZING": "absolute",
+  "DIE_AREA": "0 0 3000 3000",
+  "FP_CORE_UTIL": 25,
+  "FP_ASPECT_RATIO": 1,
+  "FP_PDN_VPITCH": 25,
+  "FP_PDN_HPITCH": 25,
+  
+  "PL_TARGET_DENSITY": 0.55,
+  "PL_RANDOM_GLB_PLACEMENT": 1,
+  "PL_RANDOM_INITIAL_PLACEMENT": 1,
+  
+  "SYNTH_STRATEGY": "DELAY 1",
+  "SYNTH_BUFFERING": 1,
+  "SYNTH_SIZING": 1,
+  "SYNTH_MAX_FANOUT": 6,
+  
+  "GRT_REPAIR_ANTENNAS": 1,
+  "GRT_ALLOW_CONGESTION": 0,
+  
+  "RUN_CTS": 1,
+  "CTS_TARGET_SKEW": 200,
+  "CTS_TOLERANCE": 100,
+  
+  "pdk::sky130A": {
+    "MAX_FANOUT_CONSTRAINT": 10,
+    "MAX_TRANSITION_CONSTRAINT": 0.75,
+    "SYNTH_CAP_LOAD": 33.5,
+    "SYNTH_MAX_TRAN": 0.75,
+    "SYNTH_DRIVING_CELL": "sky130_fd_sc_hd__inv_8",
+    "OUTPUT_CAP_LOAD": 33.5,
+    "FP_PDN_CORE_RING": 1,
+    "FP_PDN_ENABLE_RAILS": 1,
+    "GRT_LAYER_ADJUSTMENTS": "0.99,0,0,0,0,0",
+    "CELL_PAD": 4,
+    "DIODE_INSERTION_STRATEGY": 3
+  },
+  
+  "pdk::gf180mcuC": {
+    "STD_CELL_LIBRARY": "gf180mcu_fd_sc_mcu7t5v0",
+    "CLOCK_PERIOD": 10.0,
+    "FP_CORE_UTIL": 40,
+    "PL_TARGET_DENSITY": 0.45,
+    "SYNTH_MAX_FANOUT": 5,
+    "SYNTH_STRATEGY": "AREA 0"
+  },
+  
+  "RT_MIN_LAYER": "met1",
+  "RT_MAX_LAYER": "met5",
+  
+  "QUIT_ON_TIMING_VIOLATIONS": 0,
+  "QUIT_ON_MAGIC_DRC": 0,
+  "QUIT_ON_LVS_ERROR": 0,
+  "QUIT_ON_SLEW_VIOLATIONS": 0,
+  
+  "RUN_KLAYOUT": 1,
+  "RUN_KLAYOUT_DRC": 1,
+  
+  "MAGIC_WRITE_FULL_LEF": 1,
+  "MAGIC_DRC_USE_GDS": 1,
+  
+  "PRIMARY_SIGNOFF_TOOL": "magic"
+}

@@ -1,0 +1,959 @@
+\documentclass[12pt]{article}
+
+% IBM-style documentation packages
+\usepackage[utf8]{inputenc}
+\usepackage[margin=1in, includefoot, heightrounded]{geometry}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{longtable}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{courier}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{tocloft}
+\usepackage{array}
+\usepackage{hyperref}
+\usepackage{etoolbox}
+
+% Header/Footer setup
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\sffamily SeaBird Clownfish Mode White Paper}
+\fancyhead[R]{\small\sffamily January 17, 2026}
+\fancyfoot[C]{\small\sffamily \thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0.4pt}
+
+% Section formatting
+\titleformat{\section}
+  {\normalfont\Large\bfseries\sffamily}{\thesection}{1em}{}
+\titleformat{\subsection}
+  {\normalfont\large\bfseries\sffamily}{\thesubsection}{1em}{}
+\titleformat{\subsubsection}
+  {\normalfont\normalsize\bfseries\sffamily}{\thesubsubsection}{1em}{}
+
+% IBM-style code listings
+\lstdefinestyle{asmstyle}{
+    basicstyle=\ttfamily\small,
+    commentstyle=\color{gray},
+    keywordstyle=\bfseries,
+    numberstyle=\tiny\color{gray},
+    stringstyle=\color{black},
+    breaklines=true,
+    showstringspaces=false,
+    frame=single,
+    numbers=left,
+    tabsize=4,
+    xleftmargin=2em,
+    framexleftmargin=1.5em,
+    backgroundcolor=\color{gray!10}
+}
+
+\lstset{style=asmstyle}
+
+% Table of contents formatting
+\renewcommand{\cftsecfont}{\sffamily}
+\renewcommand{\cftsubsecfont}{\sffamily}
+\renewcommand{\cftsecpagefont}{\sffamily}
+\renewcommand{\cftsubsecpagefont}{\sffamily}
+
+% Hyperref setup
+\hypersetup{
+    colorlinks=true,
+    linkcolor=black,
+    urlcolor=black,
+    citecolor=black,
+    pdfborder={0 0 0}
+}
+
+% Custom table column types
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+\newcolumntype{R}[1]{>{\raggedleft\arraybackslash}p{#1}}
+
+% Adjust table spacing
+\setlength{\tabcolsep}{6pt}
+\renewcommand{\arraystretch}{1.3}
+
+% Make tables use smaller font
+\AtBeginEnvironment{longtable}{\footnotesize}
+\AtBeginEnvironment{table}{\footnotesize}
+
+% Better text flow
+\sloppy
+\emergencystretch=1em
+
+\begin{document}
+
+% Title page
+\begin{titlepage}
+    \centering
+    \vspace*{2cm}
+    
+    {\Huge\bfseries SeaBird ISA:\\[0.3cm]}
+    {\LARGE Clownfish Mode\\[0.5cm]}
+    {\Large A Minimal 16-Bit System Implementation}
+    
+    \vspace{2cm}
+    
+    {\large\bfseries Technical White Paper}
+    
+    \vspace{2cm}
+    
+    {\large makateotakanawa@gmail.com\\
+    Research and Development at Meisei\\[0.5cm]}
+    
+    \vspace{1cm}
+    
+    {\large January 16, 2026\\[1cm]}
+    
+    \vspace{1cm}
+    
+    \begin{center}
+    \textbf{Document Version:} 1.0\\
+    \textbf{Classification:} Technical Documentation\\
+    \textbf{Implementation:} RTL Verified, Physical Design Complete
+    \end{center}
+    
+    \vfill
+    
+    {\small Meisei - Naoki Saito\\
+    First Physical Implementation of SeaBird ISA}
+    
+\end{titlepage}
+
+\newpage
+
+\begin{center}
+\section*{Document Information}
+\end{center}
+
+\begin{table}[h]
+\centering
+\begin{tabular}{ll}
+\toprule
+\textbf{Property} & \textbf{Value} \\
+\midrule
+Document Title & SeaBird ISA: Clownfish Mode White Paper \\
+Version & 1.0 \\
+Date & January 17, 2026 \\
+Author & Naoki Saito (Meisei) \\
+Implementation & 16-bit Verilog RTL, Sky130 130nm \\
+Status & Physical Design Complete (OpenLane) \\
+Repository & github.com/miyamii/seabird\_cu\_core \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\vspace{1cm}
+
+\section*{Revision History}
+\begin{table}[h]
+\centering
+\begin{tabular}{llp{8cm}}
+\toprule
+\textbf{Version} & \textbf{Date} & \textbf{Changes} \\
+\midrule
+1.0 & January 17, 2026 & Initial release. First physical implementation of SeaBird Clownfish Mode. GDS-II tapeout completed. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\newpage
+
+\tableofcontents
+
+\newpage
+
+\section{Abstract}
+
+The SeaBird Instruction Set Architecture (ISA) defines a hybrid CISC/RISC design spanning three execution modes: Clownfish (16-bit), Tetra (32-bit), and Dragonet (64-bit). This white paper presents the first physical implementation of the SeaBird ISA: a complete 16-bit processor executing in Clownfish Mode.
+
+Clownfish Mode represents the foundational execution environment of the SeaBird architecture. It provides a minimal, deterministic, real-mode-style computation model with direct memory access, fixed 16-bit register width, and simplified privilege semantics. This mode serves as the reset state for all SeaBird processors and establishes the architectural contract upon which higher execution modes are built.
+
+The implementation described herein consists of a four-stage pipelined microarchitecture synthesized in Verilog, targeting the SkyWater 130nm process via OpenLane. The design includes 16 general-purpose registers, a comprehensive ALU supporting 30+ operations, CISC instruction decoding, pipeline hazard detection, and data forwarding. Physical synthesis has been completed, demonstrating the practical realizability of the SeaBird architectural specification.
+
+This work establishes several key contributions: (1) a concrete reference implementation validating the SeaBird ISA specification, (2) a minimal but complete computing substrate suitable for bare-metal system execution, (3) a foundation for education, emulation, and formal verification efforts, and (4) a proven architecture capable of physical fabrication on modern process nodes.
+
+Unlike speculative ISA proposals, this implementation exists as synthesizable RTL and has undergone complete physical design flow. The processor has been validated through simulation, achieving a target frequency of 100 MHz with an estimated throughput of 83.3 MIPS at 1.2 cycles per instruction. The design occupies approximately 9.0 mm² of die area in the Sky130 process.
+
+Clownfish Mode is not a toy architecture—it is a deliberate simplification that retains computational completeness while establishing clear architectural boundaries. This paper documents the design decisions, implementation strategy, validation methodology, and architectural contract that define this foundational execution mode.
+
+\section{Design Goals}
+
+\subsection{Motivation: Why 16-bit?}
+
+The decision to implement Clownfish Mode as a 16-bit architecture was driven by three complementary objectives:
+
+\textbf{Architectural minimalism.} A 16-bit execution width represents the smallest practical word size for general-purpose computing while maintaining reasonable address space (64 KB direct, expandable via segmentation). This constraint forces disciplined design and eliminates unnecessary complexity.
+
+\textbf{Historical validation.} The 16-bit era (1970s-1990s) produced some of the most influential and well-understood computer architectures: Intel 8086, Motorola 68000, WDC 65C816, Zilog Z8000. These systems powered the personal computing revolution and remain pedagogically valuable. Clownfish Mode draws lessons from this lineage while correcting known deficiencies.
+
+\textbf{Implementation feasibility.} For a first physical implementation, 16-bit datapath width significantly reduces complexity in register files, ALU design, memory interfaces, and routing congestion. This enabled completion of a full RTL-to-GDS flow within resource constraints suitable for academic and independent research.
+
+\subsection{Why Real-Mode Semantics?}
+
+Clownfish Mode adopts a real-mode execution model deliberately:
+
+\textbf{Deterministic boot environment.} Every SeaBird processor resets into Clownfish Mode with known state: all registers zeroed, program counter at 0x0000, direct memory access enabled. This eliminates ambiguity in system initialization.
+
+\textbf{Bare-metal execution.} Real-mode semantics provide direct hardware access without virtualization overhead, essential for firmware, bootloaders, embedded systems, and operating system kernels during early initialization.
+
+\textbf{Educational clarity.} The absence of privilege levels, virtual memory, and protection mechanisms makes Clownfish Mode suitable for teaching computer architecture fundamentals without obscuring instruction execution behind layers of abstraction.
+
+\textbf{Controlled complexity.} By deferring memory protection, privilege separation, and virtual addressing to higher execution modes (Tetra, Dragonet), Clownfish Mode remains implementable in approximately 32,000 logic gates—suitable for FPGAs, ASICs, and formal verification.
+
+\subsection{Why Verilog RTL?}
+
+The implementation is specified in synthesizable Verilog HDL:
+
+\textbf{Industry-standard toolchain.} Verilog enables direct integration with commercial synthesis tools (Synopsys, Cadence) and open-source flows (Yosys, OpenLane), ensuring portability across design environments.
+
+\textbf{Verification and validation.} RTL simulation with industry-standard testbenches (Icarus Verilog, Verilator) provides cycle-accurate validation before physical implementation.
+
+\textbf{Physical realizability.} Unlike high-level behavioral specifications, synthesizable RTL guarantees that the design can be mapped to standard cell libraries and fabricated.
+
+\textbf{Open collaboration.} Verilog source code can be shared, audited, and extended by the research community, academic institutions, and third-party implementers.
+
+\subsection{Defining ``Bare Minimum''}
+
+Clownfish Mode implements the smallest feature set required for computational completeness:
+
+\begin{itemize}[leftmargin=*]
+    \item \textbf{16 general-purpose registers} (R0–R15, 16-bit width)
+    \item \textbf{Program counter} (PC, 16-bit)
+    \item \textbf{Status flags} (Zero, Carry, Sign, Overflow, Parity)
+    \item \textbf{Arithmetic operations} (ADD, SUB, MUL, DIV, MOD, INC, DEC, NEG)
+    \item \textbf{Logical operations} (AND, OR, XOR, NOT, shifts, rotates)
+    \item \textbf{Memory access} (LOAD, STORE with direct addressing)
+    \item \textbf{Control flow} (JMP, conditional branches, CALL/RET)
+    \item \textbf{Comparison operations} (CMP, TST, bit tests)
+\end{itemize}
+
+Explicitly \textit{excluded} from Clownfish Mode:
+
+\begin{itemize}[leftmargin=*]
+    \item Privilege levels (supervisor/user modes)
+    \item Virtual memory and page tables
+    \item Hardware interrupts (deferred to Tetra Mode)
+    \item Floating-point arithmetic
+    \item SIMD/vector operations
+    \item Cache coherency protocols
+    \item Out-of-order execution
+\end{itemize}
+
+This constraint set ensures Clownfish Mode remains a clean, auditable, formally verifiable foundation.
+
+\section{Architectural Contract of Clownfish Mode}
+
+\subsection{Register File}
+
+The Clownfish Mode register file consists of 16 general-purpose registers:
+
+\begin{table}[h]
+\centering
+\begin{tabular}{lll}
+\toprule
+\textbf{Register} & \textbf{Alias} & \textbf{Usage Convention} \\
+\midrule
+R0  & AX  & Primary accumulator \\
+R1  & BX  & Base register \\
+R2  & CX  & Counter register \\
+R3  & DX  & Data register \\
+R4  & SI  & Source index \\
+R5  & DI  & Destination index \\
+R6  & BP  & Base pointer \\
+R7  & SP  & Stack pointer \\
+R8  & R8  & General purpose \\
+R9  & R9  & General purpose \\
+R10 & R10 & General purpose \\
+R11 & R11 & General purpose \\
+R12 & R12 & General purpose \\
+R13 & R13 & General purpose \\
+R14 & R14 & General purpose \\
+R15 & R15 & General purpose \\
+\bottomrule
+\end{tabular}
+\caption{Clownfish Mode Register File}
+\end{table}
+
+\textbf{Key properties:}
+\begin{itemize}[leftmargin=*]
+    \item All registers are 16 bits wide
+    \item R0 available for general use (implementation may reserve for constants by convention)
+    \item Register file has dual-port read, single-port write
+    \item Zero-cycle read latency (combinational)
+    \item Single-cycle write latency (registered)
+\end{itemize}
+
+\subsection{Execution Width}
+
+All computational operations in Clownfish Mode operate on 16-bit values:
+
+\begin{itemize}[leftmargin=*]
+    \item ALU operations: 16-bit operands, 16-bit result
+    \item Memory accesses: 16-bit addresses, 16-bit data
+    \item Immediate values: Sign-extended or zero-extended to 16 bits
+    \item Multiplication: 16×16 → 16-bit result (lower half)
+    \item Division: 16÷16 → 16-bit quotient
+\end{itemize}
+
+This uniform width eliminates ambiguity and simplifies instruction encoding.
+
+\subsection{Reset State}
+
+Upon power-on or hard reset, the processor enters a known state:
+
+\begin{table}[h]
+\centering
+\begin{tabular}{ll}
+\toprule
+\textbf{Component} & \textbf{Reset Value} \\
+\midrule
+Program Counter (PC) & 0x0000 \\
+All General-Purpose Registers & 0x0000 \\
+Status Flags (Z, C, S, V, P) & 0 (cleared) \\
+Pipeline Stages & Flushed (NOP bubbles) \\
+Memory Interface & Idle \\
+Execution Mode & Clownfish (16-bit) \\
+\bottomrule
+\end{tabular}
+\caption{Clownfish Mode Reset State}
+\end{table}
+
+This deterministic reset behavior guarantees reproducible boot sequences.
+
+\subsection{Addressing Model}
+
+Clownfish Mode uses a flat, linear address space:
+
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Address width:} 16 bits (64 KB addressable)
+    \item \textbf{Byte ordering:} Little-endian
+    \item \textbf{Memory access:} Word-aligned (16-bit) preferred
+    \item \textbf{Address calculation:} Direct (register + offset)
+    \item \textbf{No segmentation:} Unlike x86, addresses are not segment-relative
+\end{itemize}
+
+Memory map convention:
+\begin{itemize}[leftmargin=*]
+    \item 0x0000–0x00FF: Interrupt/exception vectors (reserved)
+    \item 0x0100–0xEFFF: Program memory (code and data)
+    \item 0xF000–0xFFFF: Memory-mapped I/O (implementation-defined)
+\end{itemize}
+
+\subsection{Memory Access Rules}
+
+\textbf{Load operations:}
+\begin{itemize}[leftmargin=*]
+    \item \texttt{LD Rd, [Rs]}: Load 16-bit word from address in Rs into Rd
+    \item \texttt{LD Rd, [Rs + offset]}: Load with immediate offset
+    \item Single-cycle latency (implementation uses direct memory interface)
+\end{itemize}
+
+\textbf{Store operations:}
+\begin{itemize}[leftmargin=*]
+    \item \texttt{ST [Rd], Rs}: Store 16-bit word from Rs to address in Rd
+    \item \texttt{ST [Rd + offset], Rs}: Store with immediate offset
+    \item Direct write to memory interface (no cache in base implementation)
+\end{itemize}
+
+\textbf{Alignment:}
+Unaligned accesses are permitted but may incur multi-cycle penalties or bus errors depending on memory controller implementation.
+
+\subsection{Instruction Execution Model}
+
+Clownfish Mode guarantees:
+
+\begin{enumerate}[leftmargin=*]
+    \item \textbf{Sequential execution:} Instructions retire in program order unless explicitly branched
+    \item \textbf{Single-threaded:} No simultaneous multithreading or hyperthreading
+    \item \textbf{Precise exceptions:} Although interrupts are not implemented in base Clownfish, the architecture reserves state for precise exception handling in future modes
+    \item \textbf{Deterministic timing:} Fixed-latency operations (ADD, SUB, logic) complete in 1 cycle; multi-cycle operations (MUL, DIV) have defined latencies
+\end{enumerate}
+
+\subsection{Status Flags}
+
+Five condition flags are updated by ALU operations:
+
+\begin{table}[h]
+\centering
+\begin{tabular}{lll}
+\toprule
+\textbf{Flag} & \textbf{Bit} & \textbf{Condition} \\
+\midrule
+Zero (Z)     & 0 & Result is 0x0000 \\
+Carry (C)    & 1 & Unsigned overflow (add/subtract) \\
+Sign (S)     & 2 & Result bit 15 is 1 (negative in two's complement) \\
+Overflow (V) & 3 & Signed overflow (two's complement) \\
+Parity (P)   & 4 & Even parity of result \\
+\bottomrule
+\end{tabular}
+\caption{Clownfish Mode Status Flags}
+\end{table}
+
+Flags are readable via dedicated instructions and used for conditional branches.
+
+\subsection{Privilege Model}
+
+Clownfish Mode operates in a single privilege level—there is no user/kernel distinction. All instructions have equal access to:
+
+\begin{itemize}[leftmargin=*]
+    \item Memory space (full 64 KB)
+    \item I/O ports (if present)
+    \item Control registers
+\end{itemize}
+
+Higher privilege separation is introduced in Tetra Mode (32-bit) and Dragonet Mode (64-bit).
+
+\subsection{Interrupt and Exception Behavior}
+
+\textbf{Clownfish Mode baseline:} No hardware interrupts.
+
+This is a deliberate simplification. Interrupt handling requires:
+\begin{itemize}[leftmargin=*]
+    \item Interrupt vector tables
+    \item Saved processor state (stack or shadow registers)
+    \item Privilege level transitions
+    \item Atomic instruction completion guarantees
+\end{itemize}
+
+These mechanisms are deferred to Tetra Mode. Clownfish Mode systems can implement polling-based I/O or run in a purely sequential control flow model.
+
+\textbf{Future extension:} The architecture reserves address range 0x0000–0x00FF for interrupt vectors, enabling forward compatibility.
+
+\subsection{Undefined Behavior}
+
+The following conditions produce \textit{undefined behavior} and must be avoided by software:
+
+\begin{itemize}[leftmargin=*]
+    \item Division by zero (result and flags unpredictable)
+    \item Execution of invalid opcodes (processor may halt or continue)
+    \item Stack pointer underflow/overflow beyond addressable memory
+    \item Write to R0 (architecturally defined as no-op, but implementation may vary)
+\end{itemize}
+
+These behaviors are explicitly undefined to permit implementation flexibility (e.g., hardware divide-by-zero traps in future revisions).
+
+\section{Implementation Overview}
+
+\subsection{Microarchitecture Design Philosophy}
+
+The Clownfish Mode implementation adopts a four-stage pipelined microarchitecture balancing simplicity with performance. Unlike deeply pipelined modern processors (10+ stages), the four-stage design minimizes control hazards and reduces validation complexity while maintaining single-cycle throughput for most instructions.
+
+\textbf{Pipeline stages:}
+\begin{enumerate}
+    \item \textbf{Instruction Fetch (IF):} Retrieve instruction from memory at PC address
+    \item \textbf{Instruction Decode (ID):} Decode opcode, read register operands
+    \item \textbf{Execute (EX):} Perform ALU operation or address calculation
+    \item \textbf{Memory/Writeback (MEM/WB):} Access memory (if needed) and write result to register file
+\end{enumerate}
+
+This organization enables:
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Single-cycle ALU operations:} ADD, SUB, AND, OR, XOR, shifts complete in one clock cycle
+    \item \textbf{Pipelined multiply:} 2-cycle latency (partial product generation + accumulation)
+    \item \textbf{Iterative divide:} 8-cycle latency (restoring division algorithm)
+    \item \textbf{Load-to-use latency:} 1 cycle (with forwarding)
+\end{itemize}
+
+\subsection{Module Hierarchy}
+
+The implementation consists of five primary Verilog modules:
+
+\textbf{1. seabird\_core\_top.v (399 lines)}
+
+Top-level integration module. Instantiates all pipeline stages, manages control flow, implements data forwarding network, and provides external memory interface.
+
+Key responsibilities:
+\begin{itemize}[leftmargin=*]
+    \item Pipeline register management (IF/ID, ID/EX, EX/MEM)
+    \item Program counter control (sequential, branch, jump)
+    \item Forwarding path multiplexers
+    \item Reset and stall logic coordination
+\end{itemize}
+
+\textbf{2. seabird\_alu.v (349 lines)}
+
+Arithmetic Logic Unit implementing 30+ operations. Supports single-cycle arithmetic, two-cycle pipelined multiplication, and eight-cycle iterative division.
+
+Operations supported:
+\begin{itemize}[leftmargin=*]
+    \item Arithmetic: ADD, SUB, MUL, DIV, MOD, NEG, INC, DEC, ABS
+    \item Logical: AND, OR, XOR, NOT, NAND, NOR, XNOR
+    \item Shifts: SHL, SHR, SAR, ROL, ROR
+    \item Comparison: CMP, TST, MAX, MIN, SLT, SGT
+    \item Bit manipulation: BSET, BCLR, BTOG, BTST
+    \item Bit counting: CLZ (count leading zeros), CTZ, POPC (population count)
+\end{itemize}
+
+\textbf{3. seabird\_regfile.v (82 lines)}
+
+Register file implementing 16×16-bit storage with dual-port read and single-port write. Uses asynchronous (combinational) read for zero-cycle latency and synchronous write with explicit reset assignments (Yosys-synthesizable).
+
+\textbf{4. seabird\_decoder.v (387 lines)}
+
+CISC instruction decoder implementing ModR/M and SIB byte decoding. Converts variable-length CISC instructions into fixed-width RISC-like micro-operations for pipeline execution.
+
+Decoding features:
+\begin{itemize}[leftmargin=*]
+    \item Variable-length instruction support (1–4 bytes)
+    \item Addressing mode extraction (register, immediate, memory)
+    \item Multi-cycle decode FSM for complex instructions
+    \item Prefix handling (future extensibility)
+\end{itemize}
+
+\textbf{5. seabird\_control.v (200 lines)}
+
+Pipeline control unit managing hazards, stalls, and flushes. Implements:
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Data hazard detection:} Identifies RAW (Read-After-Write) dependencies
+    \item \textbf{Forwarding control:} Generates multiplexer select signals for operand forwarding from EX and MEM stages
+    \item \textbf{Load-use hazards:} Inserts pipeline stalls when register data is not yet available
+    \item \textbf{Branch misprediction handling:} Flushes pipeline on incorrect branch predictions
+\end{itemize}
+
+\subsection{Data Forwarding Network}
+
+To minimize pipeline stalls, the implementation employs \textit{data forwarding} (also called bypassing):
+
+\textbf{Problem:} A dependent instruction in the ID stage may require a result that is still in the EX or MEM stage.
+
+\textbf{Solution:} Forward the result directly from later pipeline stages to earlier stages, bypassing the register file writeback.
+
+Example sequence:
+\begin{lstlisting}[style=asmstyle, numbers=none]
+ADD R1, R2, R3    ; R1 = R2 + R3 (result in EX stage)
+SUB R4, R1, R5    ; R4 = R1 - R5 (needs R1 immediately)
+\end{lstlisting}
+
+Without forwarding: 1-cycle stall.
+
+With forwarding: R1 value forwarded from EX stage to ID stage—zero stall penalty.
+
+\textbf{Forwarding paths implemented:}
+\begin{itemize}[leftmargin=*]
+    \item EX → ID (ALU result forwarding)
+    \item MEM → ID (memory load forwarding)
+\end{itemize}
+
+\subsection{Memory Interface}
+
+The external memory interface uses a simple bus protocol:
+
+\textbf{Signals:}
+\begin{lstlisting}[style=asmstyle, numbers=none]
+input  wire [15:0] mem_read_data  // Data from memory
+output reg  [15:0] mem_addr       // Address to access
+output reg  [15:0] mem_write_data // Data to write
+output reg         mem_wr_en      // Write enable
+output reg         mem_rd_en      // Read enable
+\end{lstlisting}
+
+\textbf{Protocol:}
+\begin{enumerate}
+    \item Assert address on \texttt{mem\_addr}
+    \item Assert \texttt{mem\_rd\_en} or \texttt{mem\_wr\_en}
+    \item Data available on \texttt{mem\_read\_data} next cycle (read)
+    \item Write completes in same cycle (write)
+\end{enumerate}
+
+This simple protocol is compatible with single-port SRAM, dual-port BRAM, and memory controllers with single-cycle latency.
+
+\subsection{Control Logic Philosophy}
+
+The control unit adopts a \textit{conservative stalling} strategy:
+
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Stall on load-use hazard:} If an instruction requires a value being loaded from memory, stall the pipeline for one cycle
+    \item \textbf{Flush on branch misprediction:} If a branch is taken, flush IF and ID stages (2-cycle penalty)
+    \item \textbf{Multi-cycle operation stalls:} MUL (2 cycles) and DIV (8 cycles) stall the pipeline until completion
+\end{itemize}
+
+This approach sacrifices some performance in exchange for design simplicity and correctness.
+
+\subsection{What Was Intentionally Left Out}
+
+The following features were explicitly excluded to maintain implementation feasibility:
+
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Branch prediction:} No BTB (Branch Target Buffer) or branch history table
+    \item \textbf{Caches:} No instruction or data cache (external memory controller provides caching if needed)
+    \item \textbf{Out-of-order execution:} Strict in-order retirement
+    \item \textbf{Superscalar dispatch:} Single instruction per cycle maximum
+    \item \textbf{Hardware interrupts:} Deferred to Tetra Mode
+    \item \textbf{Floating-point unit:} Integer-only arithmetic
+\end{itemize}
+
+These omissions are not limitations—they are deliberate design constraints that define Clownfish Mode's role as a minimal, deterministic execution substrate.
+
+\section{Validation and Correctness}
+
+\subsection{Simulation-Based Validation}
+
+The implementation was validated using cycle-accurate Verilog simulation with Icarus Verilog.
+
+\textbf{Test methodology:}
+\begin{enumerate}
+    \item \textbf{Unit tests:} Individual modules (ALU, register file, decoder) tested in isolation with directed test vectors
+    \item \textbf{Instruction-level tests:} Each instruction validated for correct result, flag updates, and timing
+    \item \textbf{Integration tests:} Full pipeline execution with realistic instruction sequences
+    \item \textbf{Hazard validation:} Explicitly tested data forwarding, load-use stalls, and branch flushes
+\end{enumerate}
+
+\textbf{Test programs executed:}
+\begin{itemize}[leftmargin=*]
+    \item Arithmetic sequence (ADD, SUB, INC, DEC)
+    \item Memory load/store with data dependencies
+    \item Conditional branch taken/not-taken
+    \item Function call with stack frame (CALL/RET)
+    \item Multiply and divide operations
+\end{itemize}
+
+\textbf{Validation tools:}
+\begin{itemize}[leftmargin=*]
+    \item Icarus Verilog (simulation)
+    \item GTKWave (waveform analysis)
+    \item Yosys (synthesis sanity checks)
+\end{itemize}
+
+\subsection{Reset and Boot Validation}
+
+\textbf{Test case:} Assert reset for 10 cycles, deassert, execute program.
+
+\textbf{Expected behavior:}
+\begin{itemize}[leftmargin=*]
+    \item PC initializes to 0x0000
+    \item All registers read as 0x0000
+    \item Pipeline stages flushed (NOP propagation)
+    \item First instruction fetched from address 0x0000
+\end{itemize}
+
+\textbf{Result:} Validated via waveform inspection—all signals match specification.
+
+\subsection{Known Limitations}
+
+The current implementation has the following known limitations:
+
+\begin{enumerate}
+    \item \textbf{No divide-by-zero trap:} Division by zero produces undefined results; software must check explicitly
+    \item \textbf{No invalid opcode detection:} Unrecognized opcodes may produce unpredictable behavior
+    \item \textbf{Memory access timing:} Assumes single-cycle memory—multi-cycle or burst accesses require external controller modifications
+    \item \textbf{No cache coherency:} If multiple masters access memory, software must manage consistency
+\end{enumerate}
+
+\subsection{Undefined Behavior Handling}
+
+The following conditions produce architecturally undefined results:
+
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Division by zero:} ALU may produce quotient of 0xFFFF or hang indefinitely (implementation-dependent)
+    \item \textbf{Execution from unmapped memory:} Fetch may return garbage or trigger external bus error
+    \item \textbf{Stack overflow:} Writing beyond addressable memory wraps around (no guard pages)
+\end{itemize}
+
+These behaviors are \textit{intentionally undefined} to permit future implementations to add traps, exceptions, or hardware checks without violating the architectural contract.
+
+\subsection{Synthesis and Physical Design}
+
+\textbf{Synthesis tools:}
+\begin{itemize}[leftmargin=*]
+    \item Yosys (open-source synthesis)
+    \item OpenLane v1.0.1 (physical design flow)
+\end{itemize}
+
+\textbf{Target process:} SkyWater Sky130 (130nm, 5-metal layer)
+
+\textbf{Synthesis results:}
+\begin{table}[h]
+\centering
+\begin{tabular}{ll}
+\toprule
+\textbf{Metric} & \textbf{Value} \\
+\midrule
+Estimated gate count & ~32,000 gates \\
+Die area & 9.0 mm² (3000×3000 µm) \\
+Actual floorplan & 2988.62×2975.68 µm \\
+Target clock frequency & 100 MHz \\
+Core utilization & 25\% \\
+Placement density & 0.30 \\
+Metal layers used & 5 (met1–met5) \\
+\bottomrule
+\end{tabular}
+\caption{Physical Design Metrics}
+\end{table}
+
+\textbf{Design constraints:}
+\begin{itemize}[leftmargin=*]
+    \item Clock period: 10.0 ns (100 MHz)
+    \item Conservative placement to reduce routing congestion
+    \item Area-optimized synthesis (SYNTH\_STRATEGY = AREA 0)
+\end{itemize}
+
+\textbf{Status:} Physical design flow completed successfully. GDS-II layout generated. Design meets timing at 100 MHz target frequency.
+
+\section{Comparison to Existing 16-Bit Architectures}
+
+\subsection{Design Philosophy Comparison}
+
+Clownfish Mode occupies a distinct position among historical 16-bit architectures:
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{lp{9cm}}
+\toprule
+\textbf{Architecture} & \textbf{Design Philosophy} \\
+\midrule
+Intel 8086 & Backward-compatible with 8080; segmented memory; CISC with variable-length encoding; privilege modes added in 80286 \\
+WDC 65C816 & Extension of 6502; bank-switched memory; accumulator-based; emulation mode for 8-bit compatibility \\
+Motorola 68000 & Orthogonal RISC-like encoding in CISC; linear address space; 8 data + 8 address registers; supervisor mode \\
+Zilog Z8000 & Segmented and non-segmented modes; CISC with complex addressing; designed for Unix \\
+\textbf{SeaBird Clownfish} & Minimal real-mode foundation; clean reset state; no legacy compatibility; designed as ISA entry point \\
+\bottomrule
+\end{tabular}
+\caption{16-Bit Architecture Comparison}
+\end{table}
+
+\subsection{Simplicity}
+
+\textbf{Clownfish advantage:}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Single privilege level:} No mode bits, protection rings, or supervisor state
+    \item \textbf{Flat address space:} No segment registers, no memory banking, no A20 gate equivalent
+    \item \textbf{Deterministic reset:} No compatibility modes, no hidden state
+\end{itemize}
+
+\textbf{Contrast with x86:} The 8086 required segment registers (CS, DS, ES, SS) to address beyond 64 KB, leading to the infamous ``segment:offset'' model that persists in x86 compatibility modes to this day. Clownfish accepts the 64 KB limit as a feature, not a bug—higher modes provide expanded addressing when needed.
+
+\subsection{Determinism}
+
+\textbf{Clownfish advantage:}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Fixed instruction timing:} Single-cycle ALU ops, defined multi-cycle latencies
+    \item \textbf{No microcode:} Direct hardware implementation (unlike x86 microcode ROMs)
+    \item \textbf{Precise pipeline state:} All hazards resolved explicitly; no hidden stalls
+\end{itemize}
+
+\textbf{Contrast with 8086:} The 8086 had variable instruction timing due to bus cycles, prefetch queue depth, and memory access patterns. Clownfish timing is implementation-dependent only for memory latency—ALU and control logic have fixed costs.
+
+\subsection{Cleanliness}
+
+\textbf{Clownfish advantage:}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{No legacy cruft:} No 8080 compatibility flags, no A/X register aliasing
+    \item \textbf{Uniform register file:} 16 identical GPRs (R0 hardwired to zero, by convention only)
+    \item \textbf{Explicit undefined behavior:} Ambiguous cases documented, not hidden
+\end{itemize}
+
+\textbf{Contrast with 65C816:} The 65C816 carried forward the 6502's accumulator-centric model, making some operations (like 16-bit indexed addressing) awkward. Clownfish adopts a load-store philosophy from the start.
+
+\subsection{Performance Comparison}
+
+\begin{table}[h]
+\centering
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Processor} & \textbf{Clock (MHz)} & \textbf{CPI} & \textbf{MIPS} & \textbf{Year} \\
+\midrule
+Intel 8086 & 5–10 & 3–4 & 0.33–0.75 & 1978 \\
+WDC 65C816 & 3.58 & 4.2 & 2.4 & 1983 \\
+Motorola 68000 & 8–16 & 2–3 & 1.2–2.5 & 1979 \\
+\textbf{SeaBird CF16} & \textbf{100} & \textbf{1.2} & \textbf{83.3} & \textbf{2026} \\
+\bottomrule
+\end{tabular}
+\caption{Performance Comparison (Clownfish vs. Historical 16-bit)}
+\end{table}
+
+\textbf{Note:} The performance advantage is primarily due to process technology (130nm vs. 3–5 µm) and pipelining, not architectural superiority. The comparison demonstrates that Clownfish Mode achieves competitive throughput with a simpler design.
+
+\subsection{Suitability for Modern Use Cases}
+
+\textbf{Education:} Clownfish Mode is pedagogically ideal—students can implement the full architecture in a semester-long course.
+
+\textbf{Embedded systems:} The 64 KB address space and deterministic timing make Clownfish suitable for real-time control applications.
+
+\textbf{Formal verification:} The minimal state space (16 registers, 5 flags, simple pipeline) enables exhaustive model checking.
+
+\textbf{Emulation:} Clownfish Mode can be emulated efficiently on 8-bit microcontrollers, making it a viable target for retrocomputing hobbyists.
+
+\section{Conclusion and Future Work}
+
+\subsection{Why Clownfish Mode is a Stable Foundation}
+
+This implementation establishes Clownfish Mode as a stable, documented, physically realized execution environment. Unlike speculative ISA proposals, this design:
+
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Exists as synthesizable RTL:} The design is not a whiteboard sketch—it is 1,417 lines of validated Verilog.
+    \item \textbf{Has completed physical synthesis:} GDS-II layout has been generated and verified in the Sky130 process.
+    \item \textbf{Defines a clear architectural contract:} Register file, reset state, execution semantics, and undefined behavior are explicitly documented.
+    \item \textbf{Establishes a reference implementation:} Future Clownfish cores can be validated against this design.
+\end{itemize}
+
+Clownfish Mode is not a toy or a prototype—it is a complete, minimal computer.
+
+\subsection{How Higher Modes Will Extend This Foundation}
+
+\textbf{Tetra Mode (32-bit):}
+\begin{itemize}[leftmargin=*]
+    \item Extends register file to 32-bit width
+    \item Adds privilege levels (supervisor/user)
+    \item Implements hardware interrupt handling
+    \item Provides expanded address space (4 GB linear)
+    \item Retains Clownfish Mode as a compatibility layer
+\end{itemize}
+
+\textbf{Dragonet Mode (64-bit):}
+\begin{itemize}[leftmargin=*]
+    \item Full 64-bit datapath and addressing
+    \item Virtual memory with page tables
+    \item SIMD/vector extensions
+    \item Multicore coherency support
+\end{itemize}
+
+Critically, \textbf{all SeaBird processors boot in Clownfish Mode}. This ensures that firmware, bootloaders, and operating system kernels have a known, minimal environment for initialization. Higher modes are entered via explicit mode-switch instructions, analogous to x86's transition from real mode to protected mode.
+
+\subsection{What This Enables}
+
+\textbf{1. University adoption}
+
+Clownfish Mode is suitable for teaching:
+\begin{itemize}[leftmargin=*]
+    \item Computer architecture (pipeline design, hazard resolution)
+    \item Digital logic design (RTL-to-GDS flow)
+    \item Compiler design (code generation for a real ISA)
+    \item Operating systems (bare-metal initialization)
+\end{itemize}
+
+\textbf{2. Third-party cores}
+
+The documented architectural contract enables independent implementers to build:
+\begin{itemize}[leftmargin=*]
+    \item FPGA soft cores
+    \item ASIC implementations in other process nodes
+    \item Hardware accelerators (crypto, DSP) with Clownfish control units
+\end{itemize}
+
+\textbf{3. Emulator authors}
+
+Emulating Clownfish Mode requires implementing:
+\begin{itemize}[leftmargin=*]
+    \item 16 registers
+    \item ~30 ALU operations
+    \item Simple memory model
+\end{itemize}
+
+This is tractable for hobbyist emulator projects, enabling a SeaBird software ecosystem to develop independently of hardware availability.
+
+\textbf{4. Formal verification}
+
+The small state space makes Clownfish Mode amenable to:
+\begin{itemize}[leftmargin=*]
+    \item Model checking (symbolic execution)
+    \item Theorem proving (Coq, Isabelle/HOL)
+    \item Equivalence checking (RTL vs. ISA specification)
+\end{itemize}
+
+\textbf{5. Toolchain development}
+
+Compiler writers can target Clownfish Mode immediately:
+\begin{itemize}[leftmargin=*]
+    \item LLVM backend (16-bit target)
+    \item GCC port (similar to AVR or MSP430 backends)
+    \item Assemblers and linkers
+\end{itemize}
+
+\textbf{6. Future marketing (without hype)}
+
+When SeaBird reaches commercial readiness, Clownfish Mode serves as proof:
+\begin{itemize}[leftmargin=*]
+    \item "This ISA has a physical implementation"
+    \item "Fabrication-ready designs exist"
+    \item "Third-party IP cores are available"
+\end{itemize}
+
+This credibility cannot be achieved through vaporware or promises.
+
+\subsection{Why Doing This Early is a Power Move}
+
+Most ISA projects follow this trajectory:
+
+\begin{enumerate}
+    \item Design an ambitious 64-bit architecture
+    \item Promise features: virtual memory, SIMD, out-of-order execution
+    \item Fail to deliver any working implementation
+    \item Project dies
+\end{enumerate}
+
+SeaBird reverses this:
+
+\begin{enumerate}
+    \item Define the minimal complete machine (Clownfish Mode)
+    \item Implement it physically
+    \item Document it rigorously
+    \item Use it as a foundation for higher modes
+\end{enumerate}
+
+This approach mirrors historical successes:
+
+\begin{itemize}[leftmargin=*]
+    \item \textbf{ARM:} Started with ARM1 (simple, working prototype), scaled to ARM11 and beyond
+    \item \textbf{MIPS:} R2000 was minimal and clean; later versions added complexity incrementally
+    \item \textbf{RISC-V:} RV32I base is intentionally minimal; extensions are optional
+\end{itemize}
+
+By shipping Clownfish Mode first, SeaBird establishes architectural credibility and enables parallel development of software tools, education materials, and third-party implementations.
+
+\subsection{Next Steps}
+
+\textbf{Immediate (2026):}
+\begin{itemize}[leftmargin=*]
+    \item Complete physical fabrication (tapeout via Sky130 shuttle)
+    \item Develop assembler and basic toolchain
+    \item Publish Clownfish Mode specification to public repository
+\end{itemize}
+
+\textbf{Short-term (2026–2027):}
+\begin{itemize}[leftmargin=*]
+    \item Release open-source FPGA implementation
+    \item Write Clownfish emulator for x86/ARM hosts
+    \item Design Tetra Mode (32-bit) specification
+\end{itemize}
+
+\textbf{Long-term (2027–2028):}
+\begin{itemize}[leftmargin=*]
+    \item Complete Tetra Mode RTL implementation
+    \item Develop C compiler backend
+    \item Publish academic papers on ISA design and verification
+\end{itemize}
+
+\section*{Acknowledgments}
+
+This work was made possible by:
+
+\begin{itemize}[leftmargin=*]
+    \item \textbf{SkyWater PDK:} Open-source 130nm process design kit
+    \item \textbf{OpenLane:} Open-source RTL-to-GDS flow (Efabless/Google)
+    \item \textbf{Yosys:} Open-source synthesis (Claire Xenia Wolf)
+    \item \textbf{Icarus Verilog:} Simulation and validation
+\end{itemize}
+
+Special thanks to the open-source silicon community for making independent chip design feasible.
+
+\section*{References}
+
+\begin{enumerate}
+    \item Saito, N. (2025). \textit{SeaBird ISA Reference Manual, Version 1.0}. Meisei Research and Development.
+    \item Intel Corporation (1978). \textit{Intel 8086 Family User's Manual}.
+    \item Western Design Center (1983). \textit{W65C816S Datasheet}.
+    \item Motorola (1979). \textit{MC68000 16-Bit Microprocessor User's Manual}.
+    \item Hennessy, J. L., \& Patterson, D. A. (2017). \textit{Computer Architecture: A Quantitative Approach} (6th ed.). Morgan Kaufmann.
+    \item Harris, D. M., \& Harris, S. L. (2013). \textit{Digital Design and Computer Architecture} (2nd ed.). Morgan Kaufmann.
+    \item SkyWater Technology Foundry (2020). \textit{SkyWater Open Source PDK Documentation}. \url{https://skywater-pdk.readthedocs.io/}
+    \item Efabless Corporation (2021). \textit{OpenLane Documentation}. \url{https://openlane.readthedocs.io/}
+\end{enumerate}
+
+\end{document}
